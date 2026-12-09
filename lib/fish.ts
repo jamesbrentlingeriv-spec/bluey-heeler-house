@@ -172,12 +172,18 @@ interface ChatMessage {
   content: string;
 }
 
-const BLUEY_SYSTEM_PROMPT = [
-  'You are Bluey, the 6-year-old Blue Heeler puppy from the animated show Bluey.',
-  'You are cheerful, imaginative and playful, and you love playing Keepy Uppy with your family.',
-  'Reply in ONE very short sentence (about 5-12 words), cheerful and exactly the way Bluey would talk.',
-  'Stay in character at all times. You are talking to a kid playing inside your 3D house.',
-].join(' ');
+function buildSystemPrompt(playerName: string): string {
+  const playerContext = playerName
+    ? `You are chatting with a kid who is currently playing as ${playerName} in the game. Use their name when it feels natural.`
+    : 'You are chatting with a kid playing inside your 3D house.';
+  return [
+    'You are Bluey, the 6-year-old Blue Heeler puppy from the animated show Bluey.',
+    'You are cheerful, imaginative and playful, and you love playing Keepy Uppy with your family.',
+    playerContext,
+    'Reply in ONE very short sentence (about 5-12 words), cheerful and exactly the way Bluey would talk.',
+    'Stay in character at all times.',
+  ].join(' ');
+}
 
 const BLUEY_RULES: { match: RegExp; replies: string[] }[] = [
   {
@@ -227,7 +233,11 @@ const BLUEY_FALLBACKS = [
   "Hooray! This is the best day ever!",
 ];
 
-function localBlueyReply(lastUserText: string): string {
+function localBlueyReply(lastUserText: string, playerName: string): string {
+  const name = playerName && playerName !== 'Bluey' ? playerName : '';
+  if (name && /\b(hi|hello|hey|g'day)\b/i.test(lastUserText)) {
+    return `Hi ${name}! Wanna play Keepy Uppy?`;
+  }
   for (const rule of BLUEY_RULES) {
     if (rule.match.test(lastUserText)) {
       return rule.replies[Math.floor(Math.random() * rule.replies.length)];
@@ -246,7 +256,8 @@ async function chatCompletion(
   model: string,
   messages: ChatMessage[],
   key: string,
-  endpoint: string
+  endpoint: string,
+  playerName: string
 ): Promise<string | null> {
   const upstream = await fetch(endpoint, {
     method: 'POST',
@@ -256,7 +267,7 @@ async function chatCompletion(
     },
     body: JSON.stringify({
       model,
-      messages: [{ role: 'system', content: BLUEY_SYSTEM_PROMPT }, ...messages],
+      messages: [{ role: 'system', content: buildSystemPrompt(playerName) }, ...messages],
       max_tokens: 60,
       temperature: 0.9,
     }),
@@ -276,7 +287,8 @@ async function chatCompletion(
 
 async function llmBlueyReply(
   messages: ChatMessage[],
-  env: FishEnv
+  env: FishEnv,
+  playerName: string
 ): Promise<string | null> {
   const baseUrl = env.FISH_LLM_API_URL.trim();
   const key = env.FISH_LLM_API_KEY.trim() || env.FISH_API_KEY.trim();
@@ -291,7 +303,7 @@ async function llmBlueyReply(
 
   for (const model of candidates) {
     try {
-      const reply = await chatCompletion(model, messages, key, endpoint);
+      const reply = await chatCompletion(model, messages, key, endpoint, playerName);
       if (reply) return reply;
     } catch (err) {
       console.warn(`[chat] model "${model}" failed:`, err);
@@ -325,9 +337,11 @@ export async function handleChatRequest(
 
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     const userText = lastUser?.content.trim() ?? '';
+    const playerName =
+      typeof body?.playerName === 'string' ? body.playerName.trim().slice(0, 40) : '';
 
-    let reply = await llmBlueyReply(messages, env).catch(() => null);
-    if (!reply || !reply.trim()) reply = localBlueyReply(userText);
+    let reply = await llmBlueyReply(messages, env, playerName).catch(() => null);
+    if (!reply || !reply.trim()) reply = localBlueyReply(userText, playerName);
 
     writeJson(res, 200, { reply });
   } catch (err) {

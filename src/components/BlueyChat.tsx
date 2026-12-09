@@ -66,6 +66,10 @@ export const BlueyChat: React.FC = () => {
 
     let reply = '';
     try {
+      const state = useGameStore.getState();
+      const playerName =
+        state.characters.find((c) => c.id === state.selectedCharacterId)?.name ?? '';
+
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,6 +78,7 @@ export const BlueyChat: React.FC = () => {
             role: m.role === 'bluey' ? 'assistant' : 'user',
             content: m.text,
           })),
+          playerName,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { reply?: string };
