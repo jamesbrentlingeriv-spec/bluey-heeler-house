@@ -17,6 +17,14 @@ import type { StandardActionKey, ZoneName } from '../types/game';
 
 const DOOR_INTERACTION_RANGE = 2.6;
 
+/** Keyboard events that target form fields / buttons shouldn't drive the character. */
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button';
+}
+
 const DOOR_TARGETS: Record<
   ZoneName,
   readonly { position: [number, number, number]; target: ZoneName }[]
@@ -119,6 +127,7 @@ export const Player: React.FC = () => {
   // Keyboard & mouse controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       keysRef.current[e.code] = true;
       if (useGameStore.getState().mode !== 'PLAYING') return;
 
@@ -132,6 +141,7 @@ export const Player: React.FC = () => {
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       keysRef.current[e.code] = false;
     };
 

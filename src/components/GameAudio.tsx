@@ -85,11 +85,33 @@ export const GameAudio: React.FC = () => {
       }
     };
 
+    // While Bluey's generated voice is speaking, or the chat is open, silence the
+    // background theme and any prerecorded voice-over clip so only Bluey is heard.
+    let silenceDepth = 0;
+    const silenceOtherAudio = () => {
+      silenceDepth += 1;
+      if (silenceDepth === 1) {
+        fadeBackgroundTo(0);
+        foregroundAudio.muted = true;
+      }
+    };
+    const releaseOtherAudio = () => {
+      silenceDepth = Math.max(0, silenceDepth - 1);
+      if (silenceDepth === 0) {
+        fadeBackgroundTo(BACKGROUND_VOLUME);
+        foregroundAudio.muted = useGameStore.getState().soundMuted;
+      }
+    };
+
     foregroundAudio.addEventListener('play', duckBackground);
     foregroundAudio.addEventListener('ended', restoreBackground);
     foregroundAudio.addEventListener('pause', restoreBackground);
     window.addEventListener('pointerdown', retryBlockedPlayback, true);
     window.addEventListener('keydown', retryBlockedPlayback, true);
+    window.addEventListener('tts:play', silenceOtherAudio);
+    window.addEventListener('tts:end', releaseOtherAudio);
+    window.addEventListener('chat:open', silenceOtherAudio);
+    window.addEventListener('chat:close', releaseOtherAudio);
     startPlayback(backgroundAudio);
 
     return () => {
@@ -98,6 +120,10 @@ export const GameAudio: React.FC = () => {
       foregroundAudio.removeEventListener('pause', restoreBackground);
       window.removeEventListener('pointerdown', retryBlockedPlayback, true);
       window.removeEventListener('keydown', retryBlockedPlayback, true);
+      window.removeEventListener('tts:play', silenceOtherAudio);
+      window.removeEventListener('tts:end', releaseOtherAudio);
+      window.removeEventListener('chat:open', silenceOtherAudio);
+      window.removeEventListener('chat:close', releaseOtherAudio);
       if (fadeFrameRef.current !== null) {
         window.cancelAnimationFrame(fadeFrameRef.current);
         fadeFrameRef.current = null;

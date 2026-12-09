@@ -13,6 +13,7 @@ export const HUD: React.FC = () => {
   const keepyStreak = useGameStore((s) => s.keepyStreak);
   const bestStreak = useGameStore((s) => s.bestStreak);
   const soundMuted = useGameStore((s) => s.soundMuted);
+  const voiceEnabled = useGameStore((s) => s.voiceEnabled);
   const aiHelpers = useGameStore((s) => s.aiHelpers);
   const currentZone = useGameStore((s) => s.currentZone);
   const keepyUppyEnabled = useGameStore((s) => s.keepyUppyEnabled);
@@ -23,6 +24,7 @@ export const HUD: React.FC = () => {
   const summonBalloonNearPlayer = useGameStore((s) => s.summonBalloonNearPlayer);
   const triggerPlayerSwat = useGameStore((s) => s.triggerPlayerSwat);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const toggleVoice = useGameStore((s) => s.toggleVoice);
   const openCharacterSelect = useGameStore((s) => s.openCharacterSelect);
   const toggleAiHelpers = useGameStore((s) => s.toggleAiHelpers);
   const toggleKeepyUppy = useGameStore((s) => s.toggleKeepyUppy);
@@ -142,6 +144,14 @@ export const HUD: React.FC = () => {
 
           <button type="button" className="hud-btn btn-cream" onClick={toggleMute}>
             {soundMuted ? '🔇 Muted' : '🔊 Sound On'}
+          </button>
+          <button
+            type="button"
+            className="hud-btn btn-cream"
+            onClick={toggleVoice}
+            title="Speak Bluey's chat replies out loud (Fish Audio)"
+          >
+            {voiceEnabled ? '🎙️ Voice On' : '🎙️ Voice Off'}
           </button>
         </div>
       </div>

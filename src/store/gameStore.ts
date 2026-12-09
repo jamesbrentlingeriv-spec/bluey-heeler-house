@@ -11,6 +11,7 @@ import type {
   ZoneTransition,
 } from '../types/game';
 import { playBubblePop, setSoundMuted } from '../utils/soundEffects';
+import { setVoiceMuted } from '../utils/fishSpeech';
 import {
   INDOOR_PLAYER_SPAWN,
   OUTDOOR_PLAYER_SPAWN,
@@ -67,6 +68,7 @@ interface GameState {
   balloonRespawnNonce: number;
   swatTriggerNonce: number;
   soundMuted: boolean;
+  voiceEnabled: boolean;
 
   startGame: () => void;
   openCharacterSelect: () => void;
@@ -102,6 +104,7 @@ interface GameState {
   respawnBalloonPreserveStreak: () => void;
   triggerPlayerSwat: () => void;
   toggleMute: () => void;
+  toggleVoice: () => void;
   toggleKeepyUppy: () => void;
 }
 
@@ -137,6 +140,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   balloonRespawnNonce: 1,
   swatTriggerNonce: 0,
   soundMuted: false,
+  voiceEnabled: true,
 
   startGame: () => {
     set({ mode: 'CHARACTER_SELECT' });
@@ -381,5 +385,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = !get().soundMuted;
     setSoundMuted(next);
     set({ soundMuted: next });
+  },
+
+  toggleVoice: () => {
+    const next = !get().voiceEnabled;
+    set({ voiceEnabled: next });
+    setVoiceMuted(!next);
   },
 }));
