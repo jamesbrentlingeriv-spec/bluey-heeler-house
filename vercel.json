@@ -2,10 +2,5 @@
   "framework": "vite",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "functions": {
-    "api/*.ts": {
-      "runtime": "nodejs22.x"
-    }
-  }
+  "outputDirectory": "dist"
 }

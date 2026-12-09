@@ -1,4 +1,4 @@
-import { handleTTSRequest } from './fish.js';
+import { handleTTSRequest } from '../lib/fish.js';
 
 /**
  * Vercel serverless function: POST /api/tts  { "text": "..." }

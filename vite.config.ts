@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { getEnv, handleChatRequest, handleTTSRequest } from './api/fish';
+import { getEnv, handleChatRequest, handleTTSRequest } from './lib/fish';
 
 /**
  * Serve /api/tts and /api/chat during local development, keeping the Fish

@@ -1,4 +1,4 @@
-import { handleChatRequest } from './fish.js';
+import { handleChatRequest } from '../lib/fish.js';
 
 /**
  * Vercel serverless function: POST /api/chat  { "messages": [{role, content}] }
