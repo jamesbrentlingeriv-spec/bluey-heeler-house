@@ -39,33 +39,48 @@ export function getEnv(
 }
 
 /**
- * Read a JSON request body across both runtimes:
- *   - Vercel Node functions, which may pre-parse `req.body`, and
- *   - raw Node `IncomingMessage` streams (used by the Vite dev middleware).
+ * Read a JSON request body across runtimes:
+ *   - Vercel Node functions (which auto-populate `req.body` for JSON requests)
+ *   - raw Node `IncomingMessage` streams (used by the Vite dev middleware)
+ * Never throws: returns `{}` if the body is missing or malformed.
  */
 export async function readJsonBody(req: {
   body?: unknown;
 }): Promise<Record<string, unknown>> {
-  const anyReq = req as unknown as {
-    body?: unknown;
-    [Symbol.asyncIterator]?: () => AsyncIterator<Buffer | string>;
-  };
-
-  if (
-    anyReq.body !== undefined &&
-    typeof anyReq.body === 'object' &&
-    !Buffer.isBuffer(anyReq.body as Buffer)
-  ) {
-    return anyReq.body as Record<string, unknown>;
+  const body = (req as { body?: unknown }).body;
+  if (body !== undefined) {
+    if (typeof body === 'string') {
+      try {
+        return JSON.parse(body) as Record<string, unknown>;
+      } catch {
+        return {};
+      }
+    }
+    if (typeof body === 'object' && !Buffer.isBuffer(body as Buffer)) {
+      return body as Record<string, unknown>;
+    }
   }
 
-  const chunks: Buffer[] = [];
-  for await (const chunk of anyReq as AsyncIterable<Buffer | string>) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-  }
-  const raw = Buffer.concat(chunks).toString('utf8');
+  // Fallback: read the raw request stream via data/end events.
+  const raw = await new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    const stream = req as unknown as {
+      on: (event: string, cb: (arg: unknown) => void) => unknown;
+    };
+    stream.on('data', (chunk) => {
+      const value = chunk as Buffer | string;
+      chunks.push(typeof value === 'string' ? Buffer.from(value) : value);
+    });
+    stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    stream.on('error', reject);
+  });
+
   if (!raw.trim()) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 }
 
 function writeJson(
